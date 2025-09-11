@@ -1,0 +1,13 @@
+{
+  "extends": "nx/presets/npm.json",
+  "$schema": "./node_modules/nx/schemas/nx-schema.json",
+  "nxCloudId": "68c33a4086b48466e25cc2f4",
+  "namedInputs": {
+    "sharedGlobals": [
+      "{workspaceRoot}/.gitlab-ci.yml"
+    ],
+    "default": [
+      "sharedGlobals"
+    ]
+  }
+}
