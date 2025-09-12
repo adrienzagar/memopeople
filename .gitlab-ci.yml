@@ -1,35 +1,61 @@
-image: node:20
+image: node:20-alpine
+
+stages:
+  - install
+  - lint
+  - test
+  - build
+
 variables:
-  CI: 'true'
+  PNPM_CACHE_FOLDER: .pnpm-store
 
-# Main job
-CI:
-  interruptible: true
-  only:
-    - main
-    - merge_requests
+cache:
+  key: ${CI_COMMIT_REF_SLUG}
+  paths:
+    - .pnpm-store
+    - node_modules/
+
+install:
+  stage: install
   script:
-    
-    - npm install --prefix=$HOME/.local -g pnpm@8
-    
-    
-    # This enables task distribution via Nx Cloud
-    # Run this command as early as possible, before dependencies are installed
-    # Learn more at https://nx.dev/ci/reference/nx-cloud-cli#npx-nxcloud-startcirun
-    # Uncomment this line to enable task distribution
-    # - pnpm dlx nx start-ci-run --distribute-on="3 linux-medium-js" --stop-agents-after="build"
-
+    - npm install -g pnpm
+    - pnpm config set store-dir .pnpm-store
     - pnpm install --frozen-lockfile
+  artifacts:
+    expire_in: 1h
+    paths:
+      - node_modules/
+      - .pnpm-store/
 
+lint:
+  stage: lint
+  needs: [install]
+  script:
+    - npm install -g pnpm
+    - pnpm run lint
 
-    # Prepend any command with "nx-cloud record --" to record its logs to Nx Cloud
-    # - pnpm exec nx-cloud record -- echo Hello World
-    - pnpm exec nx run-many -t lint test build
-    # Nx Cloud recommends fixes for failures to help you get CI green faster. Learn more: https://nx.dev/ci/features/self-healing-ci
+test:
+  stage: test
+  needs: [install]
+  services:
+    - name: postgres:16-alpine
+      alias: postgres
+  variables:
+    POSTGRES_USER: test
+    POSTGRES_PASSWORD: test
+    POSTGRES_DB: test
+    DATABASE_URL: postgresql://test:test@postgres:5432/test
+  script:
+    - npm install -g pnpm
+    - pnpm run test
 
-
-  after_script:
-
-    - pnpm exec nx fix-ci
-
-
+build:
+  stage: build
+  needs: [install]
+  script:
+    - npm install -g pnpm
+    - pnpm run build
+  artifacts:
+    expire_in: 1h
+    paths:
+      - dist/
